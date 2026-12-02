@@ -8,6 +8,8 @@ import tempfile
 import jdatetime
 
 from flask import Blueprint, jsonify, render_template, request, send_file, current_app
+from config import Config
+from app.services.print_service import process_print_job, generate_ticket_preview
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, PatternFill
 from reportlab.lib import colors
@@ -344,10 +346,27 @@ def create_ticket():
             request_id=request_id
         )
 
+        print_result = None
+        print_log_id = result.get("print_log_id")
+
+        if print_log_id is not None:
+            try:
+                print_result = process_print_job(print_log_id)
+            except Exception:
+                main.logger.exception(
+                    "Processing initial ticket print failed"
+                )
+                print_result = {
+                    "print_log_id": print_log_id,
+                    "print_status": "unknown",
+                    "message": "وضعیت نهایی چاپ تأیید نشد؛ از ارسال مجدد خودداری کنید."
+                }
+
         return jsonify({
             "status": "success",
-            "message": "ژتون با موفقیت صادر شد. درخواست چاپ ثبت شده است.",
-            "ticket": result
+            "message": "ژتون با موفقیت صادر شد.",
+            "ticket": result,
+            "print": print_result
         }), 201
 
     except ValueError as exc:
@@ -504,6 +523,38 @@ def ticket_details(ticket_id):
         }), 500
 
 
+@main.route("/api/tickets/<int:ticket_id>/preview", methods=["GET"])
+def ticket_preview(ticket_id):
+    try:
+        pdf_data = generate_ticket_preview(ticket_id)
+
+        return send_file(
+            BytesIO(pdf_data),
+            mimetype="application/pdf",
+            as_attachment=False,
+            download_name=f"ticket-{ticket_id}.pdf",
+        )
+
+    except LookupError:
+        return jsonify({
+            "status": "error",
+            "message": "ژتون موردنظر پیدا نشد."
+        }), 404
+
+    except PermissionError as exc:
+        return jsonify({
+            "status": "error",
+            "message": str(exc)
+        }), 409
+
+    except Exception:
+        main.logger.exception("Generating ticket preview failed")
+        return jsonify({
+            "status": "error",
+            "message": "ساخت پیش‌نمایش ژتون ناموفق بود."
+        }), 500
+
+
 @main.route("/api/tickets/<int:ticket_id>/persons", methods=["PUT"])
 def ticket_update_persons(ticket_id):
     data = request.get_json(silent=True) or {}
@@ -586,7 +637,7 @@ def ticket_restore(ticket_id):
 @main.route("/api/tickets/<int:ticket_id>/reprint", methods=["POST"])
 def ticket_reprint(ticket_id):
     data = request.get_json(silent=True) or {}
-    printer_name = data.get("printer_name", "SRP-330II")
+    printer_name = data.get("printer_name", Config.PRINTER_NAME)
 
     if not isinstance(printer_name, str) or not printer_name.strip():
         return jsonify({
@@ -600,10 +651,27 @@ def ticket_reprint(ticket_id):
             printer_name.strip()
         )
 
+        print_result = None
+        print_log_id = result.get("result_print_log_id")
+
+        if print_log_id is not None:
+            try:
+                print_result = process_print_job(print_log_id)
+            except Exception:
+                main.logger.exception(
+                    "Processing ticket reprint failed"
+                )
+                print_result = {
+                    "print_log_id": print_log_id,
+                    "print_status": "unknown",
+                    "message": "وضعیت نهایی چاپ مجدد تأیید نشد؛ از ارسال مجدد خودداری کنید."
+                }
+
         return jsonify({
             "status": "success",
-            "message": "درخواست چاپ مجدد در صف ثبت شد.",
-            "result": result
+            "message": "درخواست چاپ مجدد پردازش شد.",
+            "result": result,
+            "print": print_result
         })
 
     except Exception:
@@ -893,7 +961,7 @@ def export_ticket_report_pdf():
             filters=filters,
         )
 
-        chrome = "/usr/bin/google-chrome"
+        chrome = current_app.config["CHROME_BIN"]
 
         if not Path(chrome).is_file():
             raise FileNotFoundError("Google Chrome پیدا نشد.")

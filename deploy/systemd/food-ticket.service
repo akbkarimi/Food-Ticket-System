@@ -1,0 +1,18 @@
+[Unit]
+Description=Food Ticket System
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+SupplementaryGroups=docker
+WorkingDirectory=@PROJECT_DIR@
+ExecStart=@PROJECT_DIR@/scripts/start.sh
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

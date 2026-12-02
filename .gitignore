@@ -36,3 +36,11 @@ instance/
 
 # Generated ticket previews
 ticket_templates/preview_*.svg
+
+# Local review backups
+*.before-review
+
+# Local stage and print backups
+*.before-*
+*.bak-*
+backups/

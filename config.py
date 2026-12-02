@@ -20,3 +20,5 @@ class Config:
     APP_PORT = int(os.getenv("APP_PORT", "5000"))
 
     TIMEZONE = os.getenv("TIMEZONE", "Asia/Tehran")
+    CHROME_BIN = os.getenv("CHROME_BIN", "/usr/bin/google-chrome")
+    PRINTER_NAME = os.getenv("PRINTER_NAME", "SRP-330II-Bixolon-Test")

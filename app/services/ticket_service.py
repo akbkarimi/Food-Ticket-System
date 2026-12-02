@@ -39,7 +39,8 @@ def issue_ticket(
             ticket_number,
             ticket_code,
             persons,
-            ticket_status
+            ticket_status,
+            print_log_id
         FROM public.issue_ticket(
             %s::BIGINT,
             %s::SMALLINT,
@@ -84,6 +85,42 @@ def _call_ticket_function(query, params):
 
             columns = [column.name for column in cur.description]
             return dict(zip(columns, row))
+
+
+
+def complete_print_job(print_log_id, print_status, error_message=None):
+    if isinstance(print_log_id, bool) or int(print_log_id) <= 0:
+        raise ValueError("شناسه درخواست چاپ معتبر نیست.")
+
+    if print_status not in ("printed", "failed"):
+        raise ValueError("وضعیت چاپ معتبر نیست.")
+
+    if print_status == "failed":
+        if not isinstance(error_message, str) or not error_message.strip():
+            raise ValueError("شرح خطای چاپ الزامی است.")
+    else:
+        error_message = None
+
+    query = """
+        SELECT public.complete_print_job(
+            %s::BIGINT,
+            %s::TEXT,
+            %s::TEXT
+        )
+    """
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                query,
+                (int(print_log_id), print_status, error_message)
+            )
+            row = cur.fetchone()
+
+            if row is None or row[0] is not True:
+                raise RuntimeError("ثبت نتیجه چاپ انجام نشد.")
+
+            return True
 
 
 def update_ticket_persons(ticket_id, persons, performed_by="admin"):

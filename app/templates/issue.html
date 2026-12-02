@@ -381,6 +381,18 @@
         resultBox.textContent = message;
     }
 
+    function printStatusName(status) {
+        const labels = {
+            queued: "در صف چاپ",
+            processing: "در حال پردازش یا بررسی نتیجه ارسال",
+            printed: "درخواست چاپ توسط CUPS پذیرفته شد؛ خروج کاغذ تأیید نشده است",
+            failed: "ناموفق",
+            unknown: "وضعیت نامشخص"
+        };
+
+        return labels[status] || labels.unknown;
+    }
+
     async function submitTicket() {
         if (submitting) return;
 
@@ -433,22 +445,61 @@
             }
 
             const ticket = data.ticket;
+            const previousRequestId = pendingRequestIds[requestKey];
             delete pendingRequestIds[requestKey];
 
-            sessionStorage.setItem(
-                pendingStorageKey,
-                JSON.stringify(pendingRequestIds)
-            );
+            try {
+                sessionStorage.setItem(
+                    pendingStorageKey,
+                    JSON.stringify(pendingRequestIds)
+                );
+            } catch (storageError) {
+                if (previousRequestId) {
+                    pendingRequestIds[requestKey] = previousRequestId;
+                }
+                throw new Error(
+                    "ژتون صادر شده است، اما ذخیره وضعیت درخواست در مرورگر ناموفق بود. " +
+                    "برای جلوگیری از صدور تکراری، صفحه را نبندید و وضعیت را بررسی کنید."
+                );
+            }
             selected.valid_ticket_count += 1;
             selected.valid_person_count += ticket.persons;
             selected.total_issued_tickets += 1;
+
+            let printMessage;
+
+            if (data.print === null) {
+                printMessage =
+                    "این درخواست قبلاً صادر شده بود؛ چاپ مجدد انجام نشد. " +
+                    "برای بررسی وضعیت چاپ، تاریخچه ژتون‌ها را مشاهده کنید.";
+            } else {
+                const printResult = data.print || {};
+                const printStatus = printStatusName(
+                    printResult.print_status
+                );
+
+                const detailMessage =
+                    typeof printResult.message === "string" &&
+                    printResult.message.trim()
+                        ? printResult.message.trim()
+                        : typeof printResult.error === "string" &&
+                          printResult.error.trim()
+                            ? printResult.error.trim()
+                            : "";
+
+                const details = detailMessage
+                    ? "\n" + detailMessage
+                    : "";
+
+                printMessage = `وضعیت چاپ: ${printStatus}${details}`;
+            }
 
             showResult(
                 "success",
                 `ژتون صادر شد.
 سریال: ${ticket.ticket_code}
 تعداد نفرات: ${numberFa(ticket.persons)}
-وضعیت چاپ: در انتظار مرحله اتصال چاپگر`
+${printMessage}`
             );
 
             selectPersons(null);
