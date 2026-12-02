@@ -1,0 +1,38 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+instance/
+.pytest_cache/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Database backups and archives
+*.dump
+*.backup
+*.tar.gz
+
+# Python environments and caches
+venv/
+ENV/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Runtime files
+*.log
+instance/
+
+# Editor backups and temporary files
+*~
+*.bak
+*.swp
+*.tmp
+
+# Generated ticket previews
+ticket_templates/preview_*.svg

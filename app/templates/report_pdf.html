@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش سامانه ژتون</title>
+<style>
+    @counter-style persian-digits {
+        system: numeric;
+        symbols: "۰" "۱" "۲" "۳" "۴" "۵" "۶" "۷" "۸" "۹";
+        suffix: "";
+    }
+
+    @page {
+        size: A4 landscape;
+        margin: 32mm 12mm 30mm;
+
+        @top-center {
+            content: "گزارش سامانه ژتون غذا\Aگزارش آماری و جزئیات ژتون‌های صادرشده";
+            white-space: pre;
+            font-family: "Noto Sans Arabic", "DejaVu Sans", sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.8;
+            color: #1e3a5f;
+            vertical-align: middle;
+        }
+
+        @bottom-center {
+            content: "صفحه " counter(page, persian-digits) " از " counter(pages, persian-digits);
+            font-family: "Noto Sans Arabic", "DejaVu Sans", sans-serif;
+            font-size: 9px;
+            color: #64748b;
+        }
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        direction: rtl;
+        font-family: "Noto Sans Arabic", "DejaVu Sans", sans-serif;
+        color: #1e293b;
+        font-size: 10px;
+        margin: 0;
+    }
+
+    .filters {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        padding: 10px 13px;
+        margin-bottom: 15px;
+        line-height: 2;
+    }
+
+    .filters strong {
+        color: #334155;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .summary-card {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
+        break-inside: avoid;
+    }
+
+    .summary-label {
+        color: #64748b;
+        font-size: 10px;
+        margin-bottom: 7px;
+    }
+
+    .summary-value {
+        color: #0f172a;
+        font-size: 21px;
+        font-weight: bold;
+    }
+
+    h2 {
+        font-size: 14px;
+        margin: 0 0 9px;
+        color: #0f172a;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+
+    .report-title {
+        border: none;
+        padding: 0 0 3px;
+        text-align: center;
+        color: #1e3a5f;
+        font-size: 17px;
+        font-weight: bold;
+    }
+
+    .report-subtitle {
+        border: none;
+        padding: 0 0 12px;
+        text-align: center;
+        color: #64748b;
+        font-size: 10px;
+        font-weight: normal;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    th, td {
+        border: 1px solid #cbd5e1;
+        padding: 8px 5px;
+        text-align: center;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+    }
+
+    th {
+        background: #1e3a5f;
+        color: white;
+        font-weight: bold;
+        font-size: 9px;
+    }
+
+    td {
+        font-size: 9px;
+    }
+
+    tbody tr:nth-child(even) {
+        background: #f8fafc;
+    }
+
+    .event-name {
+        text-align: right;
+    }
+
+    .date-cell {
+        direction: ltr;
+        unicode-bidi: isolate;
+        white-space: nowrap;
+    }
+
+    .empty {
+        padding: 20px;
+        color: #64748b;
+    }
+</style>
+</head>
+<body>
+
+<div class="filters">
+    <strong>فیلترهای گزارش:</strong>
+    &nbsp; از تاریخ: {{ filters.start_date }}
+    &nbsp; | &nbsp; تا تاریخ: {{ filters.end_date }}
+    &nbsp; | &nbsp; مراسم: {{ filters.event }}
+    &nbsp; | &nbsp; وعده غذایی: {{ filters.meal }}
+</div>
+
+<div class="summary-grid">
+    <div class="summary-card">
+        <div class="summary-label">کل ژتون‌ها</div>
+        <div class="summary-value">{{ totals.tickets }}</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">ژتون معتبر</div>
+        <div class="summary-value">{{ totals.valid }}</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">ژتون باطل‌شده</div>
+        <div class="summary-value">{{ totals.cancelled }}</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-label">نفرات معتبر</div>
+        <div class="summary-value">{{ totals.persons }}</div>
+    </div>
+</div>
+
+<h2>جزئیات گزارش</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th style="width: 21%">نام مراسم</th>
+            <th style="width: 11%">تاریخ مراسم</th>
+            <th style="width: 9%">وعده غذایی</th>
+            <th style="width: 10%">کل ژتون‌ها</th>
+            <th style="width: 10%">ژتون معتبر</th>
+            <th style="width: 10%">ژتون باطل‌شده</th>
+            <th style="width: 14%">نفرات معتبر</th>
+            <th style="width: 15%">نفرات باطل‌شده</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            <td class="event-name">{{ row.event_name }}</td>
+            <td class="date-cell">{{ row.event_date }}</td>
+            <td>{{ row.meal_name }}</td>
+            <td>{{ row.total_tickets }}</td>
+            <td>{{ row.valid_tickets }}</td>
+            <td>{{ row.cancelled_tickets }}</td>
+            <td>{{ row.valid_persons }}</td>
+            <td>{{ row.cancelled_persons }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="8" class="empty">اطلاعاتی برای نمایش وجود ندارد.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+</body>
+</html>

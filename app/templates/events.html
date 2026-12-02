@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>مدیریت مراسم‌ها</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/datepicker.min.css') }}">
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: sans-serif;
+        }
+
+        .container { max-width: 1250px; margin: auto; }
+        h1 { font-size: 28px; margin-bottom: 10px; }
+        h2 { font-size: 21px; margin-top: 0; }
+
+        .subtitle { color: #64748b; margin-bottom: 25px; }
+
+        .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #0000000a;
+        }
+
+        button, input, textarea, select { font-family: inherit; }
+        button { cursor: pointer; }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .filter-button, .primary-button, .secondary-button,
+        .danger-button, .restore-button {
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 17px;
+            font-size: 15px;
+        }
+
+        .filter-button {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .filter-button.active {
+            background: #1d4ed8;
+            color: white;
+        }
+
+        .primary-button { background: #1d4ed8; color: white; }
+        .secondary-button { background: #e2e8f0; color: #334155; }
+        .danger-button { background: #fee2e2; color: #b91c1c; }
+        .restore-button { background: #dcfce7; color: #166534; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .field.full { grid-column: 1 / -1; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+        }
+
+        textarea { min-height: 85px; resize: vertical; }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 13px 10px;
+            text-align: right;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        td { font-size: 14px; }
+
+        .event-name { font-weight: bold; color: #1e293b; }
+        .muted { color: #64748b; font-size: 13px; margin-top: 5px; }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status.active { background: #dcfce7; color: #166534; }
+        .status.archived { background: #e2e8f0; color: #475569; }
+
+        .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .actions button { padding: 8px 10px; font-size: 13px; }
+
+        .meal-details {
+            display: none;
+            background: #f8fafc;
+        }
+
+        .meal-details td { padding: 16px; }
+        .meal-cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .meal-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .meal-card h3 { margin: 0 0 12px; font-size: 16px; }
+        .meal-stats { color: #475569; line-height: 2; font-size: 13px; }
+
+        #message {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 9px;
+            margin-bottom: 18px;
+            white-space: pre-line;
+        }
+
+        #message.success { display: block; background: #dcfce7; color: #166534; }
+        #message.error { display: block; background: #fee2e2; color: #991b1b; }
+
+        .empty, .loading { text-align: center; padding: 35px; color: #64748b; }
+
+        .nav-links { display: flex; gap: 10px; margin-bottom: 20px; }
+        .nav-links a {
+            color: #1d4ed8;
+            text-decoration: none;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 15px; }
+            .form-grid, .meal-cards { grid-template-columns: 1fr; }
+            .field.full { grid-column: auto; }
+            .panel { padding: 17px; }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            display: inline-block;
+            color: #1d4ed8;
+            text-decoration: none;
+            background: white;
+            border: 1px solid #e1e6ee;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .nav-links a:hover {
+            background: #eff6ff;
+        }
+        .nav-links a.active {
+            background: #1d4ed8;
+            color: white;
+            border-color: #1d4ed8;
+        }
+
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>مدیریت مراسم‌ها</h1>
+    <div class="subtitle">ایجاد، ویرایش، مشاهده آمار و مدیریت وضعیت مراسم‌ها</div>
+
+    <nav class="nav-links">
+        <a href="/">صفحه اصلی</a>
+        <a href="/issue">صدور ژتون</a>
+        <a href="/events" class="active">مدیریت مراسم‌ها</a>
+        <a href="/tickets">مدیریت ژتون‌ها</a>
+        <a href="/reports">گزارش‌ها</a>
+    </nav>
+
+    <div id="message" role="status"></div>
+
+    <section class="panel">
+        <div class="toolbar">
+            <h2>فهرست مراسم‌ها</h2>
+            <div class="filters">
+                <button class="filter-button active" data-status="active">فعال</button>
+                <button class="filter-button" data-status="archived">آرشیوشده</button>
+                <button class="filter-button" data-status="all">همه</button>
+            </div>
+            <button class="primary-button" id="new-event-button">＋ مراسم جدید</button>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>مراسم</th>
+                    <th>تاریخ</th>
+                    <th>وضعیت</th>
+                    <th>ژتون ناهار</th>
+                    <th>نفرات ناهار</th>
+                    <th>ژتون شام</th>
+                    <th>نفرات شام</th>
+                    <th>عملیات</th>
+                </tr>
+                </thead>
+                <tbody id="events-body">
+                    <tr><td colspan="8" class="loading">در حال دریافت اطلاعات...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="event-form-panel" hidden>
+        <h2 id="form-title">ایجاد مراسم جدید</h2>
+
+        <form id="event-form">
+            <input type="hidden" id="event-id">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="event-name">نام مراسم</label>
+                    <input id="event-name" required maxlength="200">
+                </div>
+
+                <div class="field">
+                    <label for="event-date">تاریخ مراسم</label>
+                    <input id="event-date" type="text" required
+                           inputmode="numeric" maxlength="10"
+                           placeholder="۱۴۰۵/۰۹/۱۰"
+                           autocomplete="off">
+                </div>
+
+                <div class="field full">
+                    <label for="event-location">محل برگزاری</label>
+                    <input id="event-location" maxlength="300">
+                </div>
+
+                <div class="field full" id="notes-field">
+                    <label for="event-notes">توضیحات</label>
+                    <textarea id="event-notes"></textarea>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-button" id="save-button">ذخیره مراسم</button>
+                <button type="button" class="secondary-button" id="cancel-form-button">انصراف</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/datepicker.min.js') }}"></script>
+
+<script>
+    const eventsBody = document.getElementById("events-body");
+    const messageBox = document.getElementById("message");
+    const formPanel = document.getElementById("event-form-panel");
+    const eventForm = document.getElementById("event-form");
+
+    let currentFilter = "active";
+    let eventsCache = [];
+
+    function faNumber(value) {
+        return Number(value || 0).toLocaleString("fa-IR");
+    }
+
+    function showMessage(type, message) {
+        messageBox.className = type;
+        messageBox.textContent = message;
+        messageBox.style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function clearMessage() {
+        messageBox.style.display = "none";
+        messageBox.textContent = "";
+        messageBox.className = "";
+    }
+
+    async function api(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "خطا در ارتباط با سرور");
+        }
+
+        return data;
+    }
+
+    function dateValue(value) {
+        if (!value) return "";
+
+        const parsed = new Date(value);
+        if (Number.isNaN(parsed.getTime())) return "";
+
+        const utcDate = new Date(Date.UTC(
+            parsed.getUTCFullYear(),
+            parsed.getUTCMonth(),
+            parsed.getUTCDate()
+        ));
+
+        return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            timeZone: "UTC"
+        }).format(utcDate);
+    }
+
+    function renderEvents(events) {
+        eventsBody.innerHTML = "";
+
+        if (!events.length) {
+            eventsBody.innerHTML =
+                '<tr><td colspan="8" class="empty">مراسمی برای نمایش وجود ندارد.</td></tr>';
+            return;
+        }
+
+        for (const event of events) {
+            const row = document.createElement("tr");
+            const statusText = event.event_status === "active" ? "فعال" : "آرشیوشده";
+            const statusClass = event.event_status === "active" ? "active" : "archived";
+
+            row.innerHTML = `
+                <td>
+                    <div class="event-name">${escapeHtml(event.event_name)}</div>
+                    <div class="muted">${escapeHtml(event.event_location || "محل ثبت نشده")}</div>
+                    <div class="muted">شناسه: ${faNumber(event.event_id)}</div>
+                </td>
+                <td>${dateValue(event.event_date) || "—"}</td>
+                <td><span class="status ${statusClass}">${statusText}</span></td>
+                <td>${faNumber(event.lunch_valid_tickets)} از ${faNumber(event.lunch_tickets)}</td>
+                <td>${faNumber(event.lunch_persons)}</td>
+                <td>${faNumber(event.dinner_valid_tickets)} از ${faNumber(event.dinner_tickets)}</td>
+                <td>${faNumber(event.dinner_persons)}</td>
+                <td>
+                    <div class="actions">
+                        <button class="secondary-button" data-action="details" data-id="${event.event_id}">جزئیات</button>
+                        ${event.event_status === "active"
+                            ? `<button class="secondary-button" data-action="edit" data-id="${event.event_id}">ویرایش</button>
+                               <button class="danger-button" data-action="archive" data-id="${event.event_id}">آرشیو</button>`
+                            : `<button class="restore-button" data-action="restore" data-id="${event.event_id}">بازیابی</button>`
+                        }
+                    </div>
+                </td>
+            `;
+
+            eventsBody.appendChild(row);
+
+            const detailsRow = document.createElement("tr");
+            detailsRow.className = "meal-details";
+            detailsRow.id = `details-${event.event_id}`;
+            detailsRow.innerHTML = `
+                <td colspan="8">
+                    <div class="loading">برای مشاهده جزئیات، دکمه جزئیات را بزنید.</div>
+                </td>
+            `;
+            eventsBody.appendChild(detailsRow);
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;",
+            '"': "&quot;", "'": "&#039;"
+        })[char]);
+    }
+
+    async function loadEvents() {
+        clearMessage();
+        eventsBody.innerHTML =
+            '<tr><td colspan="8" class="loading">در حال دریافت اطلاعات...</td></tr>';
+
+        try {
+            const query = currentFilter === "all" ? "" : `?status=${currentFilter}`;
+            const data = await api(`/api/events${query}`);
+            eventsCache = data.events;
+            renderEvents(eventsCache);
+        } catch (error) {
+            eventsBody.innerHTML =
+                '<tr><td colspan="8" class="empty">دریافت اطلاعات ناموفق بود.</td></tr>';
+            showMessage("error", error.message);
+        }
+    }
+
+    function resetForm() {
+        eventForm.reset();
+        document.getElementById("event-id").value = "";
+        document.getElementById("form-title").textContent = "ایجاد مراسم جدید";
+        document.getElementById("save-button").textContent = "ذخیره مراسم";
+        document.getElementById("notes-field").hidden = false;
+    }
+
+    function openNewForm() {
+        resetForm();
+        formPanel.hidden = false;
+        formPanel.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function editEvent(id) {
+        try {
+            const data = await api(`/api/events/${id}/edit-data`);
+            const event = data.event;
+
+            resetForm();
+            document.getElementById("event-id").value = event.event_id;
+            document.getElementById("event-name").value = event.event_name;
+            document.getElementById("event-date").value = dateValue(event.event_date);
+            document.getElementById("event-location").value = event.event_location || "";
+            document.getElementById("event-notes").value = event.notes || "";
+            document.getElementById("form-title").textContent = "ویرایش مراسم";
+            document.getElementById("save-button").textContent = "ذخیره تغییرات";
+            document.getElementById("notes-field").hidden = false;
+
+            formPanel.hidden = false;
+            formPanel.scrollIntoView({ behavior: "smooth" });
+        } catch (error) {
+            alert(error.message || "دریافت اطلاعات مراسم برای ویرایش ناموفق بود.");
+        }
+    }
+
+    async function showDetails(id) {
+        const row = document.getElementById(`details-${id}`);
+        if (row.style.display === "table-row") {
+            row.style.display = "none";
+            return;
+        }
+
+        row.style.display = "table-row";
+        row.cells[0].innerHTML = '<div class="loading">در حال دریافت جزئیات...</div>';
+
+        try {
+            const data = await api(`/api/events/${id}`);
+            const cards = data.meals.map(meal => {
+                const title = meal.meal_type === "lunch" ? "ناهار" : "شام";
+                return `
+                    <div class="meal-card">
+                        <h3>${title}</h3>
+                        <div class="meal-stats">
+                            وضعیت وعده: ${meal.meal_session_status === "active" ? "فعال" : "بسته"}<br>
+                            کل ژتون‌ها: ${faNumber(meal.total_issued_tickets)}<br>
+                            ژتون معتبر: ${faNumber(meal.valid_ticket_count)}<br>
+                            مجموع نفرات معتبر: ${faNumber(meal.valid_person_count)}<br>
+                            ژتون باطل‌شده: ${faNumber(meal.cancelled_ticket_count)}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            row.cells[0].innerHTML = `<div class="meal-cards">${cards}</div>`;
+        } catch (error) {
+            row.cells[0].textContent = error.message;
+        }
+    }
+
+    async function changeStatus(id, action) {
+        const isArchive = action === "archive";
+        const promptText = isArchive
+            ? "آیا از آرشیو کردن این مراسم اطمینان داری؟"
+            : "آیا می‌خواهی این مراسم را بازیابی کنی؟";
+
+        if (!confirm(promptText)) return;
+
+        try {
+            const data = await api(`/api/events/${id}/${action}`, {
+                method: "POST",
+                body: JSON.stringify({})
+            });
+            showMessage("success", data.message);
+            await loadEvents();
+        } catch (error) {
+            showMessage("error", error.message);
+        }
+    }
+
+    document.querySelectorAll(".filter-button").forEach(button => {
+        button.addEventListener("click", () => {
+            document.querySelectorAll(".filter-button").forEach(item =>
+                item.classList.remove("active")
+            );
+            button.classList.add("active");
+            currentFilter = button.dataset.status;
+            loadEvents();
+        });
+    });
+
+    document.getElementById("new-event-button").addEventListener("click", openNewForm);
+
+    document.getElementById("cancel-form-button").addEventListener("click", () => {
+        formPanel.hidden = true;
+        resetForm();
+    });
+
+    eventForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const id = document.getElementById("event-id").value;
+        const payload = {
+            event_name: document.getElementById("event-name").value.trim(),
+            event_date: document.getElementById("event-date").value,
+            event_location: document.getElementById("event-location").value.trim() || null,
+            notes: document.getElementById("event-notes").value.trim() || null
+        };
+
+        const button = document.getElementById("save-button");
+        button.disabled = true;
+
+        try {
+            const data = await api(id ? `/api/events/${id}` : "/api/events", {
+                method: id ? "PUT" : "POST",
+                body: JSON.stringify(payload)
+            });
+
+            formPanel.hidden = true;
+            resetForm();
+            showMessage("success", data.message);
+            await loadEvents();
+        } catch (error) {
+            showMessage("error", error.message);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    eventsBody.addEventListener("click", event => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+
+        const { action, id } = button.dataset;
+
+        if (action === "details") showDetails(id);
+        if (action === "edit") editEvent(id);
+        if (action === "archive" || action === "restore") changeStatus(id, action);
+    });
+
+    const eventDatePicker = new AzarDatepicker({
+        selector: "#event-date",
+        calendar: "jalali",
+        mode: "date",
+        inputFormat: "YYYY/MM/DD",
+        outputFormat: "YYYY/MM/DD",
+        autoLoad: false,
+        rtl: true,
+        closeOnSelect: true,
+        showCalendarToggle: false,
+        showClearButton: true,
+        placeholder: "۱۴۰۵/۰۹/۱۰"
+    });
+
+    loadEvents();
+</script>
+</body>
+</html>

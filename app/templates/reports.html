@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>گزارش‌ها</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: sans-serif;
+        }
+
+        .container { max-width: 1250px; margin: auto; }
+        h1 { font-size: 28px; margin-bottom: 10px; }
+        h2 { font-size: 20px; margin-top: 0; }
+        .subtitle { color: #64748b; margin-bottom: 25px; }
+
+        .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #0000000a;
+        }
+
+        .nav-links { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .nav-links a {
+            color: #1d4ed8;
+            text-decoration: none;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+
+        input, select, button { font-family: inherit; }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .primary-button { background: #1d4ed8; color: white; }
+        .secondary-button { background: #e2e8f0; color: #334155; }
+
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .summary-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 17px;
+            background: #f8fafc;
+        }
+
+        .summary-label { color: #64748b; font-size: 13px; }
+        .summary-value { font-size: 26px; font-weight: bold; margin-top: 9px; }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 13px 10px;
+            text-align: right;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th { background: #f8fafc; color: #475569; font-size: 14px; }
+        td { font-size: 14px; }
+
+        #message {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 9px;
+            margin-bottom: 18px;
+        }
+
+        #message.error { display: block; background: #fee2e2; color: #991b1b; }
+        .empty, .loading { text-align: center; padding: 30px; color: #64748b; }
+
+        @media (max-width: 900px) {
+            .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 15px; }
+            .panel { padding: 17px; }
+            .form-grid, .summary-grid { grid-template-columns: 1fr; }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            display: inline-block;
+            color: #1d4ed8;
+            text-decoration: none;
+            background: white;
+            border: 1px solid #e1e6ee;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .nav-links a:hover {
+            background: #eff6ff;
+        }
+        .nav-links a.active {
+            background: #1d4ed8;
+            color: white;
+            border-color: #1d4ed8;
+        }
+
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/datepicker.min.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>گزارش‌های سامانه ژتون</h1>
+    <div class="subtitle">گزارش آماری ژتون‌ها و تعداد نفرات به تفکیک مراسم و وعده غذایی</div>
+
+    <nav class="nav-links">
+        <a href="/">صفحه اصلی</a>
+        <a href="/issue">صدور ژتون</a>
+        <a href="/events">مدیریت مراسم‌ها</a>
+        <a href="/tickets">مدیریت ژتون‌ها</a>
+        <a href="/reports" class="active">گزارش‌ها</a>
+    </nav>
+
+    <div id="message" role="status"></div>
+
+    <section class="panel">
+        <h2>فیلتر گزارش</h2>
+        <div class="form-grid">
+            <div>
+                <label for="start-date">از تاریخ</label>
+                <input id="start-date" type="text" placeholder="۱۴۰۵/۰۹/۰۱">
+            </div>
+            <div>
+                <label for="end-date">تا تاریخ</label>
+                <input id="end-date" type="text" placeholder="۱۴۰۵/۰۹/۳۰">
+            </div>
+            <div>
+                <label for="event-filter">مراسم</label>
+                <select id="event-filter">
+                    <option value="">همه مراسم‌ها</option>
+                </select>
+            </div>
+            <div>
+                <label for="meal-filter">وعده غذایی</label>
+                <select id="meal-filter">
+                    <option value="">ناهار و شام</option>
+                    <option value="lunch">ناهار</option>
+                    <option value="dinner">شام</option>
+                </select>
+            </div>
+        </div>
+        <div class="actions" style="margin-top:18px">
+            <button class="primary-button" id="apply-button">نمایش گزارش</button>
+            <button class="secondary-button" id="reset-button">حذف فیلترها</button>
+            <button class="primary-button" id="excel-button">دریافت فایل Excel</button>
+            <button class="primary-button" id="pdf-button">دریافت فایل PDF</button>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>خلاصه گزارش</h2>
+        <div class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-label">کل ژتون‌های صادرشده</div>
+                <div class="summary-value" id="total-tickets">۰</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">ژتون‌های معتبر</div>
+                <div class="summary-value" id="valid-tickets">۰</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">ژتون‌های باطل‌شده</div>
+                <div class="summary-value" id="cancelled-tickets">۰</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">مجموع نفرات ژتون‌های معتبر</div>
+                <div class="summary-value" id="valid-persons">۰</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>جزئیات گزارش</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>نام مراسم</th>
+                    <th>تاریخ مراسم</th>
+                    <th>وعده</th>
+                    <th>کل ژتون‌ها</th>
+                    <th>معتبر</th>
+                    <th>باطل‌شده</th>
+                    <th>نفرات معتبر</th>
+                    <th>نفرات باطل‌شده</th>
+                </tr>
+                </thead>
+                <tbody id="report-body">
+                    <tr><td colspan="8" class="loading">در انتظار دریافت گزارش...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/datepicker.min.js') }}"></script>
+<script>
+"use strict";
+
+const faNumber = value =>
+    Number(value || 0).toLocaleString("fa-IR");
+
+const mealName = value =>
+    value === "lunch" ? "ناهار" : "شام";
+
+const message = document.getElementById("message");
+
+function showError(text) {
+    message.textContent = text;
+    message.className = "error";
+}
+
+function clearMessage() {
+    message.textContent = "";
+    message.className = "";
+}
+
+async function api(url) {
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (!response.ok || data.status !== "success") {
+        throw new Error(data.message || "خطا در دریافت اطلاعات");
+    }
+
+    return data;
+}
+
+function renderReports(rows) {
+    const body = document.getElementById("report-body");
+
+    const totals = rows.reduce((result, row) => {
+        result.total += Number(row.total_tickets);
+        result.valid += Number(row.valid_tickets);
+        result.cancelled += Number(row.cancelled_tickets);
+        result.persons += Number(row.valid_persons);
+        return result;
+    }, {total: 0, valid: 0, cancelled: 0, persons: 0});
+
+    document.getElementById("total-tickets").textContent =
+        faNumber(totals.total);
+    document.getElementById("valid-tickets").textContent =
+        faNumber(totals.valid);
+    document.getElementById("cancelled-tickets").textContent =
+        faNumber(totals.cancelled);
+    document.getElementById("valid-persons").textContent =
+        faNumber(totals.persons);
+
+    if (!rows.length) {
+        body.innerHTML =
+            '<tr><td colspan="8" class="empty">گزارشی برای فیلترهای انتخاب‌شده وجود ندارد.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = rows.map(row => `
+        <tr>
+            <td>${escapeHtml(row.event_name)}</td>
+            <td>${escapeHtml(row.event_date)}</td>
+            <td>${mealName(row.meal_type)}</td>
+            <td>${faNumber(row.total_tickets)}</td>
+            <td>${faNumber(row.valid_tickets)}</td>
+            <td>${faNumber(row.cancelled_tickets)}</td>
+            <td>${faNumber(row.valid_persons)}</td>
+            <td>${faNumber(row.cancelled_persons)}</td>
+        </tr>
+    `).join("");
+}
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+async function loadEvents() {
+    const data = await api("/api/events");
+    const select = document.getElementById("event-filter");
+
+    data.events.forEach(event => {
+        const option = document.createElement("option");
+        option.value = event.event_id;
+        option.textContent = event.event_name;
+        select.appendChild(option);
+    });
+}
+
+async function loadReports() {
+    clearMessage();
+
+    const params = new URLSearchParams();
+    const start = document.getElementById("start-date").value.trim();
+    const end = document.getElementById("end-date").value.trim();
+    const eventId = document.getElementById("event-filter").value;
+    const meal = document.getElementById("meal-filter").value;
+
+    if (start) params.set("start_date", start);
+    if (end) params.set("end_date", end);
+    if (eventId) params.set("event_id", eventId);
+    if (meal) params.set("meal_type", meal);
+
+    const body = document.getElementById("report-body");
+    body.innerHTML =
+        '<tr><td colspan="8" class="loading">در حال دریافت گزارش...</td></tr>';
+
+    try {
+        const data = await api(
+            "/api/reports/tickets?" + params.toString()
+        );
+        renderReports(data.reports);
+    } catch (error) {
+        body.innerHTML =
+            '<tr><td colspan="8" class="empty">دریافت گزارش ناموفق بود.</td></tr>';
+        showError(error.message);
+    }
+}
+
+
+document.getElementById("excel-button")
+    .addEventListener("click", () => {
+        const params = new URLSearchParams();
+
+        const start = document.getElementById("start-date").value.trim();
+        const end = document.getElementById("end-date").value.trim();
+        const eventId = document.getElementById("event-filter").value;
+        const meal = document.getElementById("meal-filter").value;
+
+        if (start) params.set("start_date", start);
+        if (end) params.set("end_date", end);
+        if (eventId) params.set("event_id", eventId);
+        if (meal) params.set("meal_type", meal);
+
+        window.location.href =
+            "/api/reports/tickets/excel?" + params.toString();
+    });
+
+
+document.getElementById("pdf-button")
+    .addEventListener("click", () => {
+        const params = new URLSearchParams();
+
+        const start = document.getElementById("start-date").value.trim();
+        const end = document.getElementById("end-date").value.trim();
+        const eventId = document.getElementById("event-filter").value;
+        const meal = document.getElementById("meal-filter").value;
+
+        if (start) params.set("start_date", start);
+        if (end) params.set("end_date", end);
+        if (eventId) params.set("event_id", eventId);
+        if (meal) params.set("meal_type", meal);
+
+        window.location.href =
+            "/api/reports/tickets/pdf?" + params.toString();
+    });
+
+document.getElementById("apply-button")
+    .addEventListener("click", loadReports);
+
+document.getElementById("reset-button")
+    .addEventListener("click", () => {
+        document.getElementById("start-date").value = "";
+        document.getElementById("end-date").value = "";
+        document.getElementById("event-filter").value = "";
+        document.getElementById("meal-filter").value = "";
+        loadReports();
+    });
+
+async function initialize() {
+    try {
+        await loadEvents();
+        await loadReports();
+    } catch (error) {
+        showError(error.message);
+    }
+}
+
+
+new AzarDatepicker({
+    selector: "#start-date",
+    calendar: "jalali",
+    mode: "date",
+    inputFormat: "YYYY/MM/DD",
+    outputFormat: "YYYY/MM/DD",
+    autoLoad: false,
+    rtl: true,
+    closeOnSelect: true,
+    showCalendarToggle: false,
+    showClearButton: true,
+    placeholder: "۱۴۰۵/۰۹/۰۱"
+});
+
+new AzarDatepicker({
+    selector: "#end-date",
+    calendar: "jalali",
+    mode: "date",
+    inputFormat: "YYYY/MM/DD",
+    outputFormat: "YYYY/MM/DD",
+    autoLoad: false,
+    rtl: true,
+    closeOnSelect: true,
+    showCalendarToggle: false,
+    showClearButton: true,
+    placeholder: "۱۴۰۵/۰۹/۳۰"
+});
+
+initialize();
+</script>
+
+</body>
+</html>

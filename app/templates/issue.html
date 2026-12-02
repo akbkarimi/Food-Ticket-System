@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>صدور ژتون غذا</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: sans-serif;
+        }
+
+        .container { max-width: 1000px; margin: auto; }
+
+        h1 { font-size: 28px; margin-bottom: 25px; }
+
+        .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #0000000a;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 18px;
+            background: white;
+        }
+
+        .meals { display: flex; gap: 12px; margin-top: 20px; }
+
+        button {
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .meal-button {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: white;
+            font-size: 17px;
+        }
+
+        .meal-button.active {
+            background: #1d4ed8;
+            color: white;
+            border-color: #1d4ed8;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .stat {
+            padding: 22px 12px;
+            border-radius: 12px;
+            background: #eff6ff;
+            text-align: center;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 32px;
+            font-weight: bold;
+            color: #1d4ed8;
+            margin-bottom: 8px;
+        }
+
+        .stat-label { font-size: 14px; color: #475569; }
+
+        .event-info { color: #64748b; margin-top: 10px; }
+
+        .issue-area { margin-top: 25px; }
+
+        .number-keypad {
+            direction: ltr;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            max-width: 420px;
+            margin: 15px auto;
+        }
+
+        .number-key {
+            min-height: 75px;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            background: #f8fafc;
+            color: #1e293b;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .number-key.selected {
+            background: #dc2626;
+            border-color: #b91c1c;
+            color: white;
+        }
+
+        .selected-count {
+            text-align: center;
+            font-size: 19px;
+            margin: 15px 0;
+        }
+
+        .selected-count strong {
+            color: #dc2626;
+            font-size: 26px;
+            margin: 0 5px;
+        }
+
+        .issue-button {
+            display: block;
+            width: 100%;
+            margin-top: 18px;
+            padding: 17px;
+            border: 0;
+            border-radius: 9px;
+            background: #15803d;
+            color: white;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+        .issue-button:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        #result { white-space: pre-line;
+            margin-top: 18px;
+            padding: 15px;
+            border-radius: 9px;
+            display: none;
+            line-height: 2;
+        }
+
+        #result.success { display: block; background: #dcfce7; color: #166534; }
+        #result.error { display: block; background: #fee2e2; color: #991b1b; }
+
+        @media (max-width: 700px) {
+            body { padding: 15px; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            display: inline-block;
+            color: #1d4ed8;
+            text-decoration: none;
+            background: white;
+            border: 1px solid #e1e6ee;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .nav-links a:hover {
+            background: #eff6ff;
+        }
+        .nav-links a.active {
+            background: #1d4ed8;
+            color: white;
+            border-color: #1d4ed8;
+        }
+
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>سامانه صدور ژتون غذا</h1>
+
+    <nav class="nav-links">
+        <a href="/">صفحه اصلی</a>
+        <a href="/issue" class="active">صدور ژتون</a>
+        <a href="/events">مدیریت مراسم‌ها</a>
+        <a href="/tickets">مدیریت ژتون‌ها</a>
+        <a href="/reports">گزارش‌ها</a>
+    </nav>
+
+    <section class="panel">
+        <label for="event-select">انتخاب مراسم</label>
+
+        <select id="event-select">
+            {% for event in events | unique(attribute='event_id') %}
+                <option value="{{ event.event_id }}"
+                    {% if loop.first %}selected{% endif %}>
+                    {{ event.event_name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <div id="event-info" class="event-info"></div>
+
+        <div class="meals">
+            <button type="button" class="meal-button active" data-meal="lunch">
+                ناهار
+            </button>
+            <button type="button" class="meal-button" data-meal="dinner">
+                شام
+            </button>
+        </div>
+
+        <div class="issue-area">
+            <label>تعداد نفرات خانواده</label>
+
+            <div class="number-keypad" id="persons-keypad">
+                <button type="button" class="number-key" data-persons="1">۱</button>
+                <button type="button" class="number-key" data-persons="2">۲</button>
+                <button type="button" class="number-key" data-persons="3">۳</button>
+                <button type="button" class="number-key" data-persons="4">۴</button>
+                <button type="button" class="number-key" data-persons="5">۵</button>
+                <button type="button" class="number-key" data-persons="6">۶</button>
+                <button type="button" class="number-key" data-persons="7">۷</button>
+                <button type="button" class="number-key" data-persons="8">۸</button>
+                <button type="button" class="number-key" data-persons="9">۹</button>
+            </div>
+
+            <div class="selected-count">
+                تعداد انتخاب‌شده:
+                <strong id="selected-persons">—</strong>
+                نفر
+            </div>
+
+            <button type="button" id="issue-button" class="issue-button">
+                صدور ژتون
+            </button>
+
+            <div id="result" role="status"></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2 id="meal-title">آمار ژتون‌های ناهار</h2>
+
+        <div class="stats">
+            <div class="stat">
+                <span class="stat-value" id="valid-tickets">۰</span>
+                <span class="stat-label">ژتون معتبر</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="valid-persons">۰</span>
+                <span class="stat-label">مجموع نفرات</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="cancelled-tickets">۰</span>
+                <span class="stat-label">ژتون باطل‌شده</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="total-tickets">۰</span>
+                <span class="stat-label">کل ژتون صادرشده</span>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    const events = {{ events | tojson }};
+    const eventSelect = document.getElementById("event-select");
+    const mealButtons = document.querySelectorAll(".meal-button");
+    const keypad = document.getElementById("persons-keypad");
+    const issueButton = document.getElementById("issue-button");
+    const resultBox = document.getElementById("result");
+
+    let selectedMeal = "lunch";
+    let selectedPersons = null;
+    let submitting = false;
+
+    const pendingStorageKey = "foodTicketPendingRequests";
+
+    let pendingRequestIds = {};
+
+    try {
+        pendingRequestIds = JSON.parse(
+            sessionStorage.getItem(pendingStorageKey) || "{}"
+        );
+
+        if (
+            !pendingRequestIds ||
+            typeof pendingRequestIds !== "object" ||
+            Array.isArray(pendingRequestIds)
+        ) {
+            pendingRequestIds = {};
+        }
+    } catch {
+        pendingRequestIds = {};
+    }
+
+    const numberFa = value =>
+        Number(value || 0).toLocaleString("fa-IR");
+
+    function selectPersons(value) {
+        selectedPersons = value;
+
+        keypad.querySelectorAll(".number-key").forEach(button => {
+            button.classList.toggle(
+                "selected",
+                Number(button.dataset.persons) === value
+            );
+        });
+
+        document.getElementById("selected-persons").textContent =
+            value === null ? "—" : numberFa(value);
+    }
+
+    function getSelectedSession() {
+        const eventId = Number(eventSelect.value);
+
+        return events.find(item =>
+            item.event_id === eventId &&
+            item.meal_type === selectedMeal
+        );
+    }
+
+    function updatePage() {
+        const eventRows = events.filter(
+            item => item.event_id === Number(eventSelect.value)
+        );
+
+        const selected = getSelectedSession();
+        const event = eventRows[0];
+
+        document.getElementById("event-info").textContent =
+            event
+                ? `تاریخ مراسم: ${event.event_date} | محل: ${event.event_location || "ثبت نشده"}`
+                : "";
+
+        document.getElementById("meal-title").textContent =
+            selectedMeal === "lunch"
+                ? "آمار ژتون‌های ناهار"
+                : "آمار ژتون‌های شام";
+
+        document.getElementById("valid-tickets").textContent =
+            numberFa(selected?.valid_ticket_count);
+
+        document.getElementById("valid-persons").textContent =
+            numberFa(selected?.valid_person_count);
+
+        document.getElementById("cancelled-tickets").textContent =
+            numberFa(selected?.cancelled_ticket_count);
+
+        document.getElementById("total-tickets").textContent =
+            numberFa(selected?.total_issued_tickets);
+
+        issueButton.disabled =
+            submitting || !selected ||
+            selected.meal_session_status !== "active";
+
+        issueButton.textContent = submitting
+            ? "در حال صدور..."
+            : selected && selected.meal_session_status === "active"
+                ? "صدور ژتون"
+                : "این وعده فعال نیست";
+    }
+
+    function showResult(type, message) {
+        resultBox.className = type;
+        resultBox.textContent = message;
+    }
+
+    async function submitTicket() {
+        if (submitting) return;
+
+        const selected = getSelectedSession();
+        const persons = selectedPersons;
+
+        if (!selected || selected.meal_session_status !== "active") {
+            showResult("error", "وعده انتخاب‌شده فعال نیست.");
+            return;
+        }
+
+        if (!Number.isInteger(persons) || persons < 1 || persons > 9) {
+            showResult("error", "ابتدا تعداد نفرات را انتخاب کنید.");
+            return;
+        }
+
+                const requestKey =
+            `${selected.meal_session_id}:${persons}`;
+
+        let requestId = pendingRequestIds[requestKey];
+
+        if (!requestId) {
+            requestId = crypto.randomUUID();
+            pendingRequestIds[requestKey] = requestId;
+            sessionStorage.setItem(
+                pendingStorageKey,
+                JSON.stringify(pendingRequestIds)
+            );
+        }
+
+        submitting = true;
+        updatePage();
+        resultBox.style.display = "none";
+
+        try {
+            const response = await fetch("/api/tickets", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    meal_session_id: selected.meal_session_id,
+                    persons: persons,
+                    request_id: requestId
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || data.status !== "success") {
+                throw new Error(data.message || "صدور ژتون ناموفق بود.");
+            }
+
+            const ticket = data.ticket;
+            delete pendingRequestIds[requestKey];
+
+            sessionStorage.setItem(
+                pendingStorageKey,
+                JSON.stringify(pendingRequestIds)
+            );
+            selected.valid_ticket_count += 1;
+            selected.valid_person_count += ticket.persons;
+            selected.total_issued_tickets += 1;
+
+            showResult(
+                "success",
+                `ژتون صادر شد.
+سریال: ${ticket.ticket_code}
+تعداد نفرات: ${numberFa(ticket.persons)}
+وضعیت چاپ: در انتظار مرحله اتصال چاپگر`
+            );
+
+            selectPersons(null);
+
+        } catch (error) {
+            showResult("error", error.message);
+        } finally {
+            submitting = false;
+            updatePage();
+        }
+    }
+
+    eventSelect.addEventListener("change", updatePage);
+
+    mealButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            selectedMeal = button.dataset.meal;
+
+            mealButtons.forEach(item =>
+                item.classList.toggle("active", item === button)
+            );
+
+            resultBox.style.display = "none";
+            updatePage();
+        });
+    });
+
+    keypad.addEventListener("click", event => {
+        const button = event.target.closest(".number-key");
+        if (!button || submitting) return;
+
+        selectPersons(Number(button.dataset.persons));
+        resultBox.style.display = "none";
+    });
+
+    issueButton.addEventListener("click", submitTicket);
+
+    document.addEventListener("keydown", event => {
+        if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+        if (/^[1-9]$/.test(event.key)) {
+            event.preventDefault();
+            selectPersons(Number(event.key));
+            resultBox.style.display = "none";
+            return;
+        }
+
+        if (/^Numpad[1-9]$/.test(event.code)) {
+            event.preventDefault();
+            selectPersons(Number(event.code.slice(-1)));
+            resultBox.style.display = "none";
+            return;
+        }
+
+        if (event.key === "Enter") {
+            event.preventDefault();
+            submitTicket();
+            return;
+        }
+
+        if (event.key === "Escape") {
+            event.preventDefault();
+            selectPersons(null);
+            resultBox.style.display = "none";
+        }
+    });
+
+    selectPersons(null);
+    updatePage();
+</script>
+</body>
+</html>

@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>مدیریت ژتون‌ها</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: sans-serif;
+        }
+
+        .container { max-width: 1400px; margin: auto; }
+        h1 { font-size: 28px; margin-bottom: 10px; }
+        h2 { font-size: 21px; margin-top: 0; }
+
+        .subtitle { color: #64748b; margin-bottom: 25px; }
+
+        .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #0000000a;
+        }
+
+        button, input, select, textarea { font-family: inherit; }
+        button { cursor: pointer; }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: #1d4ed8;
+            text-decoration: none;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-button, .primary-button, .secondary-button,
+        .danger-button, .restore-button {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+
+        .filter-button {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .filter-button.active {
+            background: #1d4ed8;
+            color: white;
+        }
+
+        .primary-button { background: #1d4ed8; color: white; }
+        .secondary-button { background: #e2e8f0; color: #334155; }
+        .danger-button { background: #fee2e2; color: #b91c1c; }
+        .restore-button { background: #dcfce7; color: #166534; }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: minmax(200px, 2fr) repeat(2, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+            color: #1e293b;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+        }
+
+        th, td {
+            padding: 13px 10px;
+            text-align: right;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        td { font-size: 14px; }
+
+        .ticket-code {
+            font-weight: bold;
+            direction: ltr;
+            text-align: right;
+            display: inline-block;
+        }
+
+        .muted {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .status.valid { background: #dcfce7; color: #166534; }
+        .status.cancelled { background: #fee2e2; color: #b91c1c; }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            min-width: 190px;
+        }
+
+        .actions button {
+            padding: 7px 9px;
+            font-size: 12px;
+        }
+
+        .details-row { display: none; background: #f8fafc; }
+        .details-row td { padding: 18px; }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .detail-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            min-width: 0;
+        }
+
+        .detail-card h3 {
+            margin: 0 0 12px;
+            font-size: 16px;
+        }
+
+        .detail-line {
+            color: #475569;
+            font-size: 13px;
+            line-height: 2.1;
+            overflow-wrap: anywhere;
+        }
+
+        .history-table {
+            width: 100%;
+            min-width: 500px;
+            margin-top: 8px;
+        }
+
+        .history-table th, .history-table td {
+            padding: 9px;
+            font-size: 12px;
+        }
+
+        #message {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 9px;
+            margin-bottom: 18px;
+            white-space: pre-line;
+        }
+
+        #message.success { background: #dcfce7; color: #166534; }
+        #message.error { background: #fee2e2; color: #991b1b; }
+
+        .empty, .loading {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+        }
+
+        .summary {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 750px) {
+            body { padding: 15px; }
+            .panel { padding: 16px; }
+            .search-grid, .details-grid { grid-template-columns: 1fr; }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            display: inline-block;
+            color: #1d4ed8;
+            text-decoration: none;
+            background: white;
+            border: 1px solid #e1e6ee;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .nav-links a:hover {
+            background: #eff6ff;
+        }
+        .nav-links a.active {
+            background: #1d4ed8;
+            color: white;
+            border-color: #1d4ed8;
+        }
+
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h1>مدیریت ژتون‌ها</h1>
+    <div class="subtitle">
+        جست‌وجو، مشاهده جزئیات، اصلاح تعداد نفرات و مدیریت وضعیت ژتون‌ها
+    </div>
+
+    <nav class="nav-links">
+        <a href="/">صفحه اصلی</a>
+        <a href="/issue">صدور ژتون</a>
+        <a href="/events">مدیریت مراسم‌ها</a>
+        <a href="/tickets" class="active">مدیریت ژتون‌ها</a>
+        <a href="/reports">گزارش‌ها</a>
+    </nav>
+
+    <div id="message" role="status"></div>
+
+    <section class="panel">
+        <div class="toolbar">
+            <h2>فهرست ژتون‌ها</h2>
+            <div class="filters">
+                <button class="filter-button active" data-status="all">همه</button>
+                <button class="filter-button" data-status="valid">معتبر</button>
+                <button class="filter-button" data-status="cancelled">باطل‌شده</button>
+            </div>
+        </div>
+
+        <div class="search-grid">
+            <input id="search-input" type="search"
+                   placeholder="جست‌وجو بر اساس سریال، مراسم یا شماره ژتون">
+
+            <select id="meal-filter">
+                <option value="">همه وعده‌ها</option>
+                <option value="lunch">ناهار</option>
+                <option value="dinner">شام</option>
+            </select>
+
+            <button class="secondary-button" id="refresh-button">
+                بروزرسانی فهرست
+            </button>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>شماره سریال</th>
+                    <th>مراسم</th>
+                    <th>تاریخ مراسم</th>
+                    <th>وعده</th>
+                    <th>شماره ژتون</th>
+                    <th>تعداد نفرات</th>
+                    <th>وضعیت</th>
+                    <th>تاریخ صدور</th>
+                    <th>عملیات</th>
+                </tr>
+                </thead>
+                <tbody id="tickets-body">
+                    <tr>
+                        <td colspan="9" class="loading">در حال دریافت اطلاعات...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="summary" id="list-summary"></div>
+    </section>
+</div>
+
+<script>
+    const ticketsBody = document.getElementById("tickets-body");
+    const messageBox = document.getElementById("message");
+    const summaryBox = document.getElementById("list-summary");
+
+    let currentStatus = "all";
+    let ticketsCache = [];
+    let searchTimer = null;
+
+    function faNumber(value) {
+        return Number(value || 0).toLocaleString("fa-IR");
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    function showMessage(type, message) {
+        messageBox.className = type;
+        messageBox.textContent = message;
+        messageBox.style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function clearMessage() {
+        messageBox.style.display = "none";
+        messageBox.textContent = "";
+        messageBox.className = "";
+    }
+
+    async function api(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "خطا در ارتباط با سرور");
+        }
+
+        return data;
+    }
+
+    function jalaliDate(value) {
+        if (!value) return "—";
+
+        const parsed = new Date(value);
+        if (Number.isNaN(parsed.getTime())) return "—";
+
+        return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            timeZone: "UTC"
+        }).format(parsed);
+    }
+
+    function dateTimeValue(value) {
+        if (!value) return "—";
+
+        const parsed = new Date(value);
+        if (Number.isNaN(parsed.getTime())) return "—";
+
+        return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "Asia/Tehran",
+            hourCycle: "h23"
+        }).format(parsed);
+    }
+
+    function mealName(value) {
+        return value === "lunch" ? "ناهار" : "شام";
+    }
+
+    function renderTickets(tickets) {
+        ticketsBody.innerHTML = "";
+
+        if (!tickets.length) {
+            ticketsBody.innerHTML =
+                '<tr><td colspan="9" class="empty">ژتونی برای نمایش وجود ندارد.</td></tr>';
+            summaryBox.textContent = "تعداد نتایج: ۰";
+            return;
+        }
+
+        for (const ticket of tickets) {
+            const valid = ticket.ticket_status === "valid";
+            const row = document.createElement("tr");
+
+            row.innerHTML = `
+                <td>
+                    <span class="ticket-code">${escapeHtml(ticket.ticket_code)}</span>
+                    <div class="muted">شناسه: ${faNumber(ticket.ticket_id)}</div>
+                </td>
+                <td>${escapeHtml(ticket.event_name)}</td>
+                <td>${jalaliDate(ticket.event_date)}</td>
+                <td>${mealName(ticket.meal_type)}</td>
+                <td>${faNumber(ticket.ticket_number)}</td>
+                <td><strong>${faNumber(ticket.persons)} نفر</strong></td>
+                <td>
+                    <span class="status ${valid ? "valid" : "cancelled"}">
+                        ${valid ? "معتبر" : "باطل‌شده"}
+                    </span>
+                </td>
+                <td>${dateTimeValue(ticket.issued_at)}</td>
+                <td>
+                    <div class="actions">
+                        <button class="secondary-button"
+                                data-action="details"
+                                data-id="${ticket.ticket_id}">جزئیات</button>
+                        ${valid
+                            ? `<button class="secondary-button"
+                                       data-action="edit"
+                                       data-id="${ticket.ticket_id}">ویرایش نفرات</button>
+                               <button class="danger-button"
+                                       data-action="cancel"
+                                       data-id="${ticket.ticket_id}">ابطال</button>
+                               <button class="secondary-button"
+                                       data-action="reprint"
+                                       data-id="${ticket.ticket_id}">چاپ مجدد</button>`
+                            : `<button class="restore-button"
+                                       data-action="restore"
+                                       data-id="${ticket.ticket_id}">بازیابی</button>`
+                        }
+                    </div>
+                </td>
+            `;
+
+            ticketsBody.appendChild(row);
+
+            const detailsRow = document.createElement("tr");
+            detailsRow.className = "details-row";
+            detailsRow.id = `details-${ticket.ticket_id}`;
+            detailsRow.innerHTML = `
+                <td colspan="9">
+                    <div class="loading">برای مشاهده جزئیات، دکمه جزئیات را بزنید.</div>
+                </td>
+            `;
+
+            ticketsBody.appendChild(detailsRow);
+        }
+
+        summaryBox.textContent =
+            `تعداد نتایج: ${faNumber(tickets.length)}`;
+    }
+
+    async function loadTickets() {
+        clearMessage();
+
+        ticketsBody.innerHTML =
+            '<tr><td colspan="9" class="loading">در حال دریافت اطلاعات...</td></tr>';
+
+        const params = new URLSearchParams();
+        const search = document.getElementById("search-input").value.trim();
+        const mealType = document.getElementById("meal-filter").value;
+
+        if (search) params.set("search", search);
+        if (currentStatus !== "all") params.set("status", currentStatus);
+        if (mealType) params.set("meal_type", mealType);
+
+        try {
+            const query = params.toString();
+            const data = await api(`/api/tickets${query ? "?" + query : ""}`);
+
+            ticketsCache = data.tickets || [];
+            renderTickets(ticketsCache);
+        } catch (error) {
+            ticketsBody.innerHTML =
+                '<tr><td colspan="9" class="empty">دریافت اطلاعات ناموفق بود.</td></tr>';
+            summaryBox.textContent = "";
+            showMessage("error", error.message);
+        }
+    }
+
+
+    async function showDetails(id) {
+        const row = document.getElementById(`details-${id}`);
+
+        if (row.style.display === "table-row") {
+            row.style.display = "none";
+            return;
+        }
+
+        row.style.display = "table-row";
+        row.cells[0].innerHTML =
+            '<div class="loading">در حال دریافت جزئیات...</div>';
+
+        try {
+            const data = await api(`/api/tickets/${id}`);
+            const ticket = data.ticket;
+
+            const auditRows = (ticket.audit_history || []).length
+                ? ticket.audit_history.map(item => `
+                    <tr>
+                        <td>${escapeHtml(item.action)}</td>
+                        <td>${dateTimeValue(item.performed_at)}</td>
+                        <td>${escapeHtml(item.performed_by || "—")}</td>
+                        <td>${escapeHtml(item.notes || "—")}</td>
+                    </tr>
+                `).join("")
+                : '<tr><td colspan="4" class="empty">تاریخچه‌ای ثبت نشده است.</td></tr>';
+
+            const printRows = (ticket.print_history || []).length
+                ? ticket.print_history.map(item => `
+                    <tr>
+                        <td>${escapeHtml(item.print_type || "—")}</td>
+                        <td>${escapeHtml(item.print_status || "—")}</td>
+                        <td>${escapeHtml(item.printer_name || "—")}</td>
+                        <td>${dateTimeValue(item.requested_at)}</td>
+                        <td>${escapeHtml(item.error_message || "—")}</td>
+                    </tr>
+                `).join("")
+                : '<tr><td colspan="5" class="empty">سابقه چاپی ثبت نشده است.</td></tr>';
+
+            row.cells[0].innerHTML = `
+                <div class="details-grid">
+                    <div class="detail-card">
+                        <h3>اطلاعات ژتون</h3>
+                        <div class="detail-line">
+                            سریال: <b dir="ltr">${escapeHtml(ticket.ticket_code)}</b><br>
+                            شناسه ژتون: ${faNumber(ticket.ticket_id)}<br>
+                            مراسم: ${escapeHtml(ticket.event_name || "—")}<br>
+                            تاریخ مراسم: ${jalaliDate(ticket.event_date)}<br>
+                            وعده: ${mealName(ticket.meal_type)}<br>
+                            شماره ژتون: ${faNumber(ticket.ticket_number)}<br>
+                            تعداد نفرات: ${faNumber(ticket.persons)} نفر<br>
+                            وضعیت: ${ticket.ticket_status === "valid" ? "معتبر" : "باطل‌شده"}<br>
+                            تاریخ صدور: ${dateTimeValue(ticket.issued_at)}<br>
+                            تاریخ ابطال: ${dateTimeValue(ticket.cancelled_at)}<br>
+                            دلیل ابطال: ${escapeHtml(ticket.cancellation_reason || "—")}
+                        </div>
+                    </div>
+
+                    <div class="detail-card">
+                        <h3>تاریخچه تغییرات</h3>
+                        <div class="table-wrap">
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>عملیات</th>
+                                        <th>زمان</th>
+                                        <th>کاربر</th>
+                                        <th>توضیحات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${auditRows}</tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="detail-card" style="grid-column:1/-1">
+                        <h3>تاریخچه چاپ</h3>
+                        <div class="table-wrap">
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>نوع چاپ</th>
+                                        <th>وضعیت</th>
+                                        <th>چاپگر</th>
+                                        <th>زمان درخواست</th>
+                                        <th>خطا</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${printRows}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } catch (error) {
+            row.cells[0].textContent = error.message;
+        }
+    }
+
+    document.getElementById("tickets-body").addEventListener("click", async event => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+
+        const action = button.dataset.action;
+        const id = button.dataset.id;
+
+        if (action === "details") {
+            showDetails(id);
+        } else if (action === "edit") {
+            const value = prompt("تعداد نفرات جدید را وارد کنید (۱ تا ۹):");
+            if (value === null) return;
+
+            const persons = Number(value);
+            if (!Number.isInteger(persons) || persons < 1 || persons > 9) {
+                showMessage("تعداد نفرات باید عدد صحیح بین ۱ تا ۹ باشد.", "error");
+                return;
+            }
+
+            if (!confirm(`تعداد نفرات ژتون به ${faNumber(persons)} نفر تغییر کند؟`)) {
+                return;
+            }
+
+            try {
+                await api(`/api/tickets/${id}/persons`, {
+                    method: "PUT",
+                    body: JSON.stringify({ persons })
+                });
+                showMessage("تعداد نفرات ژتون با موفقیت تغییر کرد.", "success");
+                await loadTickets();
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        }
+ else if (action === "cancel") {
+            const reason = prompt("دلیل ابطال ژتون را وارد کنید:");
+            if (reason === null) return;
+
+            if (!reason.trim()) {
+                showMessage("وارد کردن دلیل ابطال الزامی است.", "error");
+                return;
+            }
+
+            if (!confirm("آیا از ابطال این ژتون مطمئن هستید؟")) {
+                return;
+            }
+
+            try {
+                await api(`/api/tickets/${id}/cancel`, {
+                    method: "POST",
+                    body: JSON.stringify({ reason: reason.trim() })
+                });
+                showMessage("ژتون با موفقیت باطل شد.", "success");
+                await loadTickets();
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        } else if (action === "restore") {
+            if (!confirm("آیا از بازیابی این ژتون مطمئن هستید؟")) {
+                return;
+            }
+
+            try {
+                await api(`/api/tickets/${id}/restore`, {
+                    method: "POST",
+                    body: JSON.stringify({})
+                });
+                showMessage("ژتون با موفقیت بازیابی شد.", "success");
+                await loadTickets();
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        }
+ else if (action === "reprint") {
+            if (!confirm("درخواست چاپ مجدد این ژتون ثبت شود؟")) {
+                return;
+            }
+
+            try {
+                await api(`/api/tickets/${id}/reprint`, {
+                    method: "POST",
+                    body: JSON.stringify({})
+                });
+                showMessage("درخواست چاپ مجدد در صف ثبت شد.", "success");
+                await loadTickets();
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        }
+    });
+
+    document.querySelectorAll(".filter-button").forEach(button => {
+        button.addEventListener("click", () => {
+            document.querySelectorAll(".filter-button").forEach(item =>
+                item.classList.remove("active")
+            );
+
+            button.classList.add("active");
+            currentStatus = button.dataset.status;
+            loadTickets();
+        });
+    });
+
+    document.getElementById("search-input").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadTickets, 350);
+    });
+
+    document.getElementById("meal-filter").addEventListener("change", loadTickets);
+    document.getElementById("refresh-button").addEventListener("click", loadTickets);
+
+    loadTickets();
+</script>
+</body>
+</html>
